@@ -35,7 +35,15 @@ public interface IESignService : IBaseService<ESignConfig>
     /// </summary>
     /// <param name="input"></param>
     /// <returns></returns>
-    Task<OrgAuthUrlOutput> GetOrgAuthUrlAsync(object input);
+    Task<OrgAuthUrlOutput> GetOrgAuthUrlAsync(OrgAuthUrlInput input);
+
+    /// <summary>
+    /// 获取机构授权链接
+    /// </summary>
+    /// <param name="orgName"></param>
+    /// <param name="transactorPsnAccount"></param>
+    /// <returns></returns>
+    Task<OrgAuthUrlOutput> GetOrgAuthUrlByNameAsync(string orgName, string transactorPsnAccount);
     #endregion
 
     #region 文件

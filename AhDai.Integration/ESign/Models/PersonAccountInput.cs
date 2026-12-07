@@ -8,13 +8,13 @@ namespace AhDai.Integration.ESign.Models;
 public class PersonAccountInput
 {
     /// <summary>
-    /// 账号标识（手机号/邮箱）
-    /// </summary>
-    [JsonPropertyName("psnAccount")]
-    public string? PsnAccount { get; set; }
-    /// <summary>
     /// 账号ID
     /// </summary>
     [JsonPropertyName("psnId")]
     public string? PsnId { get; set; }
+    /// <summary>
+    /// 账号标识（手机号/邮箱）
+    /// </summary>
+    [JsonPropertyName("psnAccount")]
+    public string? PsnAccount { get; set; }
 }

@@ -4351,11 +4351,19 @@
             <param name="psnAccount">手机号或邮箱</param>
             <returns></returns>
         </member>
-        <member name="M:AhDai.Integration.ESign.IESignService.GetOrgAuthUrlAsync(System.Object)">
+        <member name="M:AhDai.Integration.ESign.IESignService.GetOrgAuthUrlAsync(AhDai.Integration.ESign.Models.OrgAuthUrlInput)">
             <summary>
             获取机构授权链接
             </summary>
             <param name="input"></param>
+            <returns></returns>
+        </member>
+        <member name="M:AhDai.Integration.ESign.IESignService.GetOrgAuthUrlByNameAsync(System.String,System.String)">
+            <summary>
+            获取机构授权链接
+            </summary>
+            <param name="orgName"></param>
+            <param name="transactorPsnAccount"></param>
             <returns></returns>
         </member>
         <member name="M:AhDai.Integration.ESign.IESignService.GetFileUploadUrlAsync(AhDai.Integration.ESign.Models.FileUploadUrlInput)">
@@ -4501,6 +4509,16 @@
             </summary>
             <param name="httpContext"></param>
             <returns></returns>
+        </member>
+        <member name="T:AhDai.Integration.ESign.Models.AuthorizeConfigInput">
+            <summary>
+            授权配置项
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.AuthorizeConfigInput.AuthorizedScopes">
+            <summary>
+            设置页面中权限范围，参数值如下：
+            </summary>
         </member>
         <member name="T:AhDai.Integration.ESign.Models.CoordinateOutput">
             <summary>
@@ -4985,6 +5003,84 @@
             关键字位置
             </summary>
         </member>
+        <member name="T:AhDai.Integration.ESign.Models.OrgAuthConfigInput">
+            <summary>
+            组织机构认证配置项
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthConfigInput.OrgId">
+            <summary>
+            机构账号ID
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthConfigInput.OrgName">
+            <summary>
+            组织机构名称
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthConfigInput.OrgInfo">
+            <summary>
+            组织机构身份附加信息
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthConfigInput.OrgAuthPageConfig">
+            <summary>
+            机构实名认证页面配置项
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthConfigInput.TransactorInfo">
+            <summary>
+            经办人身份信息
+            （如果不传经办人个人的账号信息，则需要经办人自主在页面填写手机号/邮箱进行验证码回填注册）
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthConfigInput.TransactorAuthPageConfig">
+            <summary>
+            经办人认证页面设置
+            </summary>
+        </member>
+        <member name="T:AhDai.Integration.ESign.Models.OrgAuthInput">
+            <summary>
+            机构认证信息
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthInput.OrgIDCardNum">
+            <summary>
+            组织机构证件号
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthInput.OrgIDCardType">
+            <summary>
+            组织机构证件号类型
+            CRED_ORG_USCC - 统一社会信用
+            CRED_ORG_REGCODE - 工商注册号
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthInput.LegalRepName">
+            <summary>
+            法定代表人姓名
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthInput.LegalRepIDCardNum">
+            <summary>
+            法定代表人证件号
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthInput.LegalRepIDCardType">
+            <summary>
+            法定代表人证件类型
+            CRED_PSN_CH_IDCARD - 中国大陆居民身份证
+            CRED_PSN_CH_HONGKONG - 香港来往大陆通行证（回乡证）
+            CRED_PSN_CH_MACAO - 澳门来往大陆通行证（回乡证）
+            CRED_PSN_CH_TWCARD - 台湾来往大陆通行证（台胞证）
+            CRED_PSN_PASSPORT - 护照
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthInput.OrgBankAccountNum">
+            <summary>
+            企业对公打款银行账户
+            </summary>
+        </member>
         <member name="T:AhDai.Integration.ESign.Models.OrgAuthOutput">
             <summary>
             机构认证信息
@@ -5030,6 +5126,102 @@
         <member name="P:AhDai.Integration.ESign.Models.OrgAuthOutput.AdminAccount">
             <summary>
             机构管理员联系方式
+            </summary>
+        </member>
+        <member name="T:AhDai.Integration.ESign.Models.OrgAuthPageConfigInput">
+            <summary>
+            机构实名认证页面配置项
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthPageConfigInput.OrgDefaultAuthMode">
+            <summary>
+            指定页面中默认选择的机构认证方式：
+            ORG_BANK_TRANSFER - 对公账户打款认证
+            ORG_ALIPAY_CREDIT - 法人快捷认证（必须操作人为法定代表人本人场景才会显示，需要法人支付宝刷脸授权完成认证）
+            ORG_LEGALREP_INVOLVED - 法定代表人认证/法人授权认证（如操作人为法定代表人本人操作则为法定代表人认证，如非法定代表人本人则为法人授权认证）
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthPageConfigInput.OrgAvailableAuthModes">
+            <summary>
+            设置页面中可选择的机构认证方式，若不传此参数，则可选择全部认证方式
+            ORG_BANK_TRANSFER - 对公账户打款认证
+            ORG_ALIPAY_CREDIT - 法人快捷认证（必须操作人为法定代表人本人场景才会显示，需要法人支付宝刷脸授权完成认证）
+            ORG_LEGALREP_INVOLVED - 法定代表人认证/法人授权认证（如操作人为法定代表人本人操作则为法定代表人认证，如非法定代表人本人则为法人授权认证）
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthPageConfigInput.OrgEditableFields">
+            <summary>
+            设置页面中可编辑的信息，不传此参数，页面默认不允许编辑机构信息。
+            orgNum - 机构证件号（如果账号已实名，传了该字段，页面也是不可编辑更改的，因为证件号是唯一标识）
+            legalRepName - 法定代表人姓名
+            orgBankAccountNum - 企业对公打款银行账户
+            </summary>
+        </member>
+        <member name="T:AhDai.Integration.ESign.Models.OrgAuthUrlInput">
+            <summary>
+            获取机构认证授权页面链接
+            <see href="https://open.esign.cn/doc/opendoc/auth3/kcbdu7">接口文档</see>
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthUrlInput.OrgAuthConfig">
+            <summary>
+            组织机构认证配置项
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthUrlInput.AuthorizeConfig">
+            <summary>
+            机构授权配置项
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthUrlInput.RedirectConfig">
+            <summary>
+            认证完成重定向配置项
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthUrlInput.TransactorUseSeal">
+            <summary>
+            当前经办人非企业管理员的情况下，是否需要为其获取企业全部印章的用印权限，默认false
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthUrlInput.ClientType">
+            <summary>
+            指定客户端类型，默认值 ALL（注意参数值全部为英文大写）
+            ALL - 自动适配移动端或PC端
+            H5 - 移动端适配
+            PC - PC端适配
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthUrlInput.NotifyUrl">
+            <summary>
+            接收回调通知的Web地址（需符合 https /http 协议），通知开发者用户认证和授权的完成情况。
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthUrlInput.AppScheme">
+            <summary>
+            AppScheme，用于支付宝人脸认证重定向时唤起指定App。
+            示例值：esign://demo/realBack
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthUrlInput.OrgIdentityVerify">
+            <summary>
+            企业身份信息校验配置项（以开发者当前传入的企业证件号为唯一标识去校验当前企业名称与在e签宝已有的企业名称不一致时，该如何处理），默认：false
+            true - 接口报错，不能发起（提示：传入的企业信息与e签宝已有信息不一致）
+            false - 不报错，正常发起（用户登录进入页面后需按照当前传入信息重新企业实名认证，适用于企业更名场景）
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthUrlInput.NoticeTypes">
+            <summary>
+            通知类型，允许多种通知方式，请使用英文逗号分隔
+            "" - 不通知（默认值）
+            1 - 短信通知（请确认开通【身份核验服务】或【电子签名流量费（分项）认证】中的子项：【短信服务】，否则短信通知收不到）
+            2 - 邮件通知
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.OrgAuthUrlInput.ApplyCertType">
+            <summary>
+            数字证书类型，默认：0
+            0 - 读取当前开发者appId证书申领配置项配置（默认基础级证书）
+            1 - 高等级证书
             </summary>
         </member>
         <member name="T:AhDai.Integration.ESign.Models.OrgAuthUrlOutput">
@@ -5133,14 +5325,14 @@
             个人账号
             </summary>
         </member>
-        <member name="P:AhDai.Integration.ESign.Models.PersonAccountInput.PsnAccount">
-            <summary>
-            账号标识（手机号/邮箱）
-            </summary>
-        </member>
         <member name="P:AhDai.Integration.ESign.Models.PersonAccountInput.PsnId">
             <summary>
             账号ID
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.PersonAccountInput.PsnAccount">
+            <summary>
+            账号标识（手机号/邮箱）
             </summary>
         </member>
         <member name="T:AhDai.Integration.ESign.Models.PersonAccountOutput">
@@ -5156,6 +5348,48 @@
         <member name="P:AhDai.Integration.ESign.Models.PersonAccountOutput.AccountEmail">
             <summary>
             用户登录e签宝SaaS官网的邮箱地址
+            </summary>
+        </member>
+        <member name="T:AhDai.Integration.ESign.Models.PersonAuthInput">
+            <summary>
+            个人认证信息
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.PersonAuthInput.PsnName">
+            <summary>
+            个人用户已认证的姓名
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.PersonAuthInput.PsnIDCardNum">
+            <summary>
+            个人证件号
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.PersonAuthInput.PsnIDCardType">
+            <summary>
+            证件类型
+            CRED_PSN_CH_IDCARD - 中国大陆居民身份证
+            CRED_PSN_CH_HONGKONG - 香港来往大陆通行证（回乡证）
+            CRED_PSN_CH_MACAO - 澳门来往大陆通行证（回乡证）
+            CRED_PSN_CH_TWCARD - 台湾来往大陆通行证（台胞证）
+            CRED_PSN_PASSPORT - 护照
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.PersonAuthInput.BankCardNum">
+            <summary>
+            个人用户已认证的银行卡号
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.PersonAuthInput.PsnMobile">
+            <summary>
+            个人用户已认证的运营商实名登记手机号或银行卡预留手机号
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.PersonAuthInput.PsnIdentityVerify">
+            <summary>
+            是否校验：psnAccount（经办人账号标识）或 psnId（经办人账号ID）绑定的e签宝个人信息与传入的psnInfo（经办人身份信息）中的信息一致
+            true - 校验
+            false - 不校验（默认值）
             </summary>
         </member>
         <member name="T:AhDai.Integration.ESign.Models.PersonAuthOutput">
@@ -5196,6 +5430,13 @@
         <member name="P:AhDai.Integration.ESign.Models.PersonAuthOutput.PsnMobile">
             <summary>
             个人用户已认证的运营商实名登记手机号或银行卡预留手机号
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.PersonAuthOutput.PsnIdentityVerify">
+            <summary>
+            是否校验：psnAccount（经办人账号标识）或 psnId（经办人账号ID）绑定的e签宝个人信息与传入的psnInfo（经办人身份信息）中的信息一致
+            true - 校验
+            false - 不校验（默认值）
             </summary>
         </member>
         <member name="T:AhDai.Integration.ESign.Models.PersonOutput">
@@ -5255,7 +5496,7 @@
         </member>
         <member name="P:AhDai.Integration.ESign.Models.RedirectConfigInput.RedirectUrl">
             <summary>
-            账号标识（手机号/邮箱）
+            跳转页面（除app和小程序端集成外，地址需符合 https /http 协议地址）
             </summary>
         </member>
         <member name="P:AhDai.Integration.ESign.Models.RedirectConfigInput.RedirectDelayTime">
@@ -5263,6 +5504,7 @@
             操作完成重定向跳转延迟时间，单位秒（可选值0、3，默认值为 3）
             传0时，签署完成直接跳转重定向地址；
             传3时，展示签署完成结果页，倒计时3秒后，自动跳转重定向地址。
+            当redirectUrl不传的情况下，该字段无需传入，认证完成结果页不跳转。
             </summary>
         </member>
         <member name="T:AhDai.Integration.ESign.Models.SignFileDownloadOutput">
@@ -5835,6 +6077,83 @@
             指定被催签的签署人
             为空表示：催签当前轮到签署但还未签署的所有签署人
             按被催签人的账号标识或账号ID方式（二选一，根据发起签署时传入方式决定）
+            </summary>
+        </member>
+        <member name="T:AhDai.Integration.ESign.Models.TransactorAuthPageConfigInput">
+            <summary>
+            经办人认证页面设置
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.TransactorAuthPageConfigInput.PsnDefaultAuthMode">
+            <summary>
+            设置页面中默认选择的实名认证方式，可选值如下：
+            PSN_FACE - 人脸识别认证（默认值）
+            PSN_MOBILE3 - 手机运营商三要素认证
+            PSN_BANKCARD4 - 银行卡四要素认证
+            以下方式如需使用，请联系交付顾问开通：
+            PSN_AUDIO_VIDEO_ESIGN - H5智能视频认证
+            【注】使用iframe内嵌集成不支持对接刷脸方式
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.TransactorAuthPageConfigInput.PsnAvailableAuthModes">
+            <summary>
+            设置页面中可选择的个人认证方式范围，若不传此参数，则可选择全部认证方式。
+            PSN_FACE - 人脸识别认证
+            PSN_MOBILE3 - 手机运营商三要素认证
+            PSN_BANKCARD4 - 银行卡四要素认证
+            以下方式如需使用，请联系交付顾问开通：
+            PSN_AUDIO_VIDEO_ESIGN - H5智能视频认证
+            【注】使用iframe内嵌集成不支持对接刷脸方式
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.TransactorAuthPageConfigInput.AudioVideoTemplateId">
+            <summary>
+            H5智能视频认证模板ID，请联系e签宝交付顾问提供
+            【注】同级psnAvailableAuthModes（个人实名认证方式）包含智能视频认证时可用
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.TransactorAuthPageConfigInput.AudioVideoActiveField">
+            <summary>
+            H5智能视频认证文案中的动态朗读内容，动态内容 Key和Value值（支持自定义key和Value），格式如下：
+            "audioVideoActiveField":[{"key":"name","value":"张三"},{"key":"idno","value":"12345678"}]
+            【注】：与 audioVideoTemplateId（智能视频认证模板ID）配套使用，请联系e签宝交付顾问进行配置
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.TransactorAuthPageConfigInput.AdvancedVersion">
+            <summary>
+            通过银行卡认证或运营商认证方式时，是否使用详情版（如指定则核验失败可返回具体不匹配信息），传空默认为普通版。
+            PSN_MOBILE3 - 手机运营商三要素认证
+            PSN_BANKCARD4 - 银行卡四要素认证
+            【注】详情版：针对个人认证失败可以返回具体的不匹配信息，需要单独购买，具体购买方式请咨询e签宝商务人员；普通版：只返回信息比对核验失败，不会返回具体的不匹配信息。
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.TransactorAuthPageConfigInput.PsnEditableFields">
+            <summary>
+            设置页面中可编辑的个人信息字段，不传此参数，页面默认不允许编辑个人信息。
+            name - 个人姓名
+            IDCardNum - 个人证件号
+            mobile - 个人手机号（仅针对实名认证手机号）
+            bankCardNum - 个人银行卡号
+            </summary>
+        </member>
+        <member name="T:AhDai.Integration.ESign.Models.TransactorInfoInput">
+            <summary>
+            经办人身份信息
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.TransactorInfoInput.PsnId">
+            <summary>
+            账号ID
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.TransactorInfoInput.PsnAccount">
+            <summary>
+            账号标识（手机号/邮箱）
+            </summary>
+        </member>
+        <member name="P:AhDai.Integration.ESign.Models.TransactorInfoInput.PsnInfo">
+            <summary>
+            身份信息
             </summary>
         </member>
         <member name="T:AhDai.Integration.ESign.Providers.IESignConfigProvider">

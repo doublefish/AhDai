@@ -50,11 +50,72 @@ internal class ESignService(IESignConfigProvider configProvider, IHttpClientFact
     #endregion
 
     #region 授权
-    public async Task<OrgAuthUrlOutput> GetOrgAuthUrlAsync(object input)
+    public async Task<OrgAuthUrlOutput> GetOrgAuthUrlAsync(OrgAuthUrlInput input)
     {
+
+        input.AuthorizeConfig ??= new AuthorizeConfigInput()
+        {
+            AuthorizedScopes = ["get_org_identity_info", "get_psn_identity_info", "org_initiate_sign"],
+        };
+        if (input.RedirectConfig == null)
+        {
+        }
+        input.ClientType ??= "ALL";
+
         var url = $"v3/org-auth-url";
         var res = await PostAsync<Output<OrgAuthUrlOutput>>(url, input);
         return EnsureSuccess(res);
+    }
+
+    public async Task<OrgAuthUrlOutput> GetOrgAuthUrlByNameAsync(string orgName, string transactorPsnAccount)
+    {
+        var orgTask = GetOrgByNameAsync(orgName);
+        var psnTask = GetPersonByAccountAsync(transactorPsnAccount);
+        await Task.WhenAll(orgTask, psnTask);
+        var org = await orgTask;
+        var transactorInfo = await psnTask;
+
+        var orgInfo = org.OrgInfo ?? throw new Exception($"未获取到机构「{orgName}」的认证信息，请确认已在{ServiceName}完成实名");
+        var psnInfo = transactorInfo.PsnInfo ?? throw new Exception($"未获取到经办人「{transactorPsnAccount}」的认证信息");
+
+        var input = new OrgAuthUrlInput()
+        {
+            OrgAuthConfig = new OrgAuthConfigInput()
+            {
+                OrgId = org.OrgId,
+                OrgName = org.OrgName,
+                OrgInfo = new OrgAuthInput()
+                {
+                    OrgIDCardNum = orgInfo.OrgIDCardNum,
+                    OrgIDCardType = orgInfo.OrgIDCardType,
+                    LegalRepName = orgInfo.LegalRepName,
+                    LegalRepIDCardNum = orgInfo.LegalRepIDCardNum,
+                    LegalRepIDCardType = orgInfo.LegalRepIDCardType,
+                },
+                OrgAuthPageConfig = new OrgAuthPageConfigInput()
+                {
+                    OrgDefaultAuthMode = "ORG_ALIPAY_CREDIT",
+                    OrgAvailableAuthModes = ["ORG_BANK_TRANSFER", "ORG_ALIPAY_CREDIT", "ORG_LEGALREP_INVOLVED"],
+                    OrgEditableFields = ["orgNum", "legalRepName", "orgBankAccountNum"],
+                },
+                TransactorInfo = new TransactorInfoInput()
+                {
+                    PsnId = transactorInfo.PsnId,
+                    PsnAccount = transactorPsnAccount,
+                    PsnInfo = new PersonAuthInput()
+                    {
+                        PsnName = psnInfo.PsnName,
+                        PsnIDCardNum = psnInfo.PsnIDCardNum,
+                        PsnIDCardType = psnInfo.PsnIDCardType,
+                        PsnMobile = psnInfo.PsnMobile?? transactorInfo.PsnAccount.AccountMobile,
+                    }
+                },
+                //TransactorAuthPageConfig = new TransactorAuthPageConfigInput()
+                //{
+                //},
+            }
+        };
+        return await GetOrgAuthUrlAsync(input);
     }
     #endregion
 

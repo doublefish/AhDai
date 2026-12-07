@@ -26,7 +26,7 @@ public class PersonOutput
     /// 个人账号标识
     /// </summary>
     [JsonPropertyName("psnAccount")]
-    public PersonAccountOutput? PsnAccount { get; set; }
+    public PersonAccountOutput PsnAccount { get; set; } = default!;
     /// <summary>
     /// 个人用户身份信息
     /// </summary>

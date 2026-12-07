@@ -11,7 +11,7 @@ public class PersonAccountOutput
     /// 用户登录e签宝SaaS官网的手机号
     /// </summary>
     [JsonPropertyName("accountMobile")]
-    public string? AccountMobile { get; set; }
+    public string AccountMobile { get; set; } = default!;
     /// <summary>
     /// 用户登录e签宝SaaS官网的邮箱地址
     /// </summary>

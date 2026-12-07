@@ -11,24 +11,24 @@ public class OrgAuthOutput
     /// 组织机构证件号
     /// </summary>
     [JsonPropertyName("orgIDCardNum")]
-    public string? OrgIDCardNum { get; set; }
+    public string OrgIDCardNum { get; set; } = default!;
     /// <summary>
     /// 组织机构证件号类型
     /// CRED_ORG_USCC - 统一社会信用
     /// CRED_ORG_REGCODE - 工商注册号
     /// </summary>
     [JsonPropertyName("orgIDCardType")]
-    public string? OrgIDCardType { get; set; }
+    public string OrgIDCardType { get; set; } = default!;
     /// <summary>
     /// 法定代表人姓名
     /// </summary>
     [JsonPropertyName("legalRepName")]
-    public string? LegalRepName { get; set; }
+    public string LegalRepName { get; set; } = default!;
     /// <summary>
     /// 法定代表人证件号
     /// </summary>
     [JsonPropertyName("legalRepIDCardNum")]
-    public string? LegalRepIDCardNum { get; set; }
+    public string LegalRepIDCardNum { get; set; } = default!;
     /// <summary>
     /// 法定代表人证件类型
     /// CRED_PSN_CH_IDCARD - 中国大陆居民身份证
@@ -38,7 +38,7 @@ public class OrgAuthOutput
     /// CRED_PSN_PASSPORT - 护照
     /// </summary>
     [JsonPropertyName("legalRepIDCardType")]
-    public string? LegalRepIDCardType { get; set; }
+    public string LegalRepIDCardType { get; set; } = default!;
     /// <summary>
     /// 机构管理员姓名
     /// </summary>
