@@ -62,7 +62,7 @@ public static class LinqExtensions
     }
 
     /// <summary>
-    /// Or
+    /// 添加一个 OR 条件
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <param name="left"></param>
@@ -76,6 +76,23 @@ public static class LinqExtensions
         var rightBody = new ReplaceParameterVisitor(right.Parameters[0], parameter).Visit(right.Body)!;
 
         return Expression.Lambda<Func<T, bool>>(Expression.OrElse(leftBody, rightBody), parameter);
+    }
+
+    /// <summary>
+    /// 添加多个 OR 条件
+    /// </summary>
+    public static Expression<Func<T, bool>> OrAll<T>(this IEnumerable<Expression<Func<T, bool>>> predicates)
+    {
+        var parameter = Expression.Parameter(typeof(T), "x");
+        Expression? body = null;
+
+        foreach (var predicate in predicates)
+        {
+            var expression = new ReplaceParameterVisitor(predicate.Parameters[0], parameter).Visit(predicate.Body)!;
+            body = body == null? expression: Expression.OrElse(body, expression);
+        }
+
+        return Expression.Lambda<Func<T, bool>>(body ?? Expression.Constant(false), parameter);
     }
 
     /// <summary>
