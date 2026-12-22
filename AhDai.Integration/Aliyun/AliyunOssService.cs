@@ -1,4 +1,5 @@
-﻿using AhDai.Core.Extensions;
+﻿using AhDai.Core.Consts;
+using AhDai.Core.Extensions;
 using AhDai.Core.Utils;
 using AhDai.Integration.Aliyun.Configs;
 using AhDai.Integration.Aliyun.Models.Oss;
@@ -45,7 +46,7 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
         var config = await GetConfigAsync();
         var policyConfig = new PolicyConfig()
         {
-            Expiration = input.Expiration.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'"),
+            Expiration = input.Expiration.ToUniversalTime().ToString(DateTimeFormats.Iso8601MillisecondsUtc),
             Conditions = []
         };
         policyConfig.Conditions.Add(["content-length-range", 0, input.MaxLength]);
@@ -109,23 +110,31 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
         return JsonUtil.Deserialize<UploadCallbackOutput>(json) ?? throw new ArgumentException($"反序列换请求内容发生异常=>{body}");
     }
 
-    public async Task PutObjectAsync(string region, string bucket, string dir, string name, string filePath, bool enableMD5 = false)
+    public async Task PutObjectAsync(PutObjectInput input)
     {
-        if (!File.Exists(filePath) || Directory.Exists(filePath)) throw new ArgumentException($"无效的文件地址：{filePath}");
-        using var fs = File.OpenRead(filePath);
-        await PutObjectAsync(region, bucket, dir, name, fs, enableMD5);
-    }
+        Stream stream;
+        if (!string.IsNullOrEmpty(input.FilePath))
+        {
+            if (!File.Exists(input.FilePath) || Directory.Exists(input.FilePath)) throw new ArgumentException($"无效的文件地址：{input.FilePath}");
+            stream = File.OpenRead(input.FilePath);
+        }
+        else if (input.Stream != null)
+        {
+            stream = input.Stream;
+        }
+        else
+        {
+            throw new ArgumentException("FilePath 和 Stream 不可同时为空");
+        }
 
-    public async Task PutObjectAsync(string region, string bucket, string dir, string name, Stream stream, bool enableMD5 = false)
-    {
-        var exntesion = Path.GetExtension(name);
+        var exntesion = Path.GetExtension(input.Name);
         var contentType = GetContentType(exntesion);
 
         var content = new StreamContent(stream);
         if (stream.CanSeek)
         {
             content.Headers.ContentLength = stream.Length;
-            if (enableMD5)
+            if (input.EnableMD5)
             {
                 stream.Position = 0;
                 content.Headers.ContentMD5 = await MD5.HashDataAsync(stream);
@@ -136,30 +145,42 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
         content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
         content.Headers.ContentDisposition = new ContentDispositionHeaderValue("inline");
 
-        await SendAsync(HttpMethod.Put, $"{dir}/{name}", region, bucket, content);
+        await SendAsync(HttpMethod.Put, EncodeObjectKey(GetObjectKey(input.Dir, input.Name)), input.Region, input.Bucket, content);
     }
 
-    public async Task<string> GetObjectUrlAsync(string region, string bucket, string dir, string name, long expiration, IDictionary<string, string?>? parameters = null)
+    public async Task<string> GetObjectUrlAsync(GetObjectUrlInput input)
     {
         var config = await GetConfigAsync();
         var time = DateTime.UtcNow;
         var date = AliyunOssHelper.GetDate(time);
         var timestamp = AliyunOssHelper.GetTimestamp(time);
 
+        var headers = new SortedDictionary<string, string?>(StringComparer.Ordinal)
+        {
+            ["Range"] = input.Range,
+            ["x-oss-multi-range-behavior"] = input.MultiRangeBehavior,
+            ["If-Modified-Since"] = input.IfModifiedSince?.ToUniversalTime().ToString(DateTimeFormats.Rfc1123),
+            ["If-Unmodified-Since"] = input.IfUnmodifiedSince?.ToUniversalTime().ToString(DateTimeFormats.Rfc1123),
+            ["If-Match"] = input.IfMatch,
+            ["If-None-Match"] = input.IfNoneMatch,
+            ["Accept-Encoding"] = input.AcceptEncoding,
+        };
+
         var query = new SortedDictionary<string, string?>(StringComparer.Ordinal)
         {
-            { "x-oss-signature-version", SignatureVersion },
-            { "x-oss-date", timestamp },
-            { "x-oss-expires", expiration.ToString() },
-            { "x-oss-credential", $"{config.AccessKeyId}/{AliyunOssHelper.GetScope(date, region)}" },
+            ["x-oss-signature-version"] = SignatureVersion,
+            ["x-oss-date"] = timestamp,
+            ["x-oss-expires"] = input.Expiration.ToString(),
+            ["x-oss-credential"] = $"{config.AccessKeyId}/{AliyunOssHelper.GetScope(date, input.Region)}",
         };
-        if (parameters != null)
+        if (input.Parameters != null)
         {
-            foreach (var kvp in parameters)
+            foreach (var kvp in input.Parameters)
             {
-                query.Add(kvp.Key, kvp.Value);
+                query[kvp.Key] = kvp.Value;
             }
         }
+
         var additionalHeaderNames = AliyunOssHelper.GetAdditionalHeaderName(null);
         if (additionalHeaderNames.Count > 0)
         {
@@ -167,23 +188,65 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
             query.Add("x-oss-additional-headers", additionalHeaderNameString);
         }
 
-        var sign = Sign(config, HttpMethod.Get, $"{dir}/{name}", time, region, bucket, query, null);
+        var sign = Sign(config, HttpMethod.Get, GetObjectKey(input.Dir, input.Name), time, input.Region, input.Bucket, query, headers);
         query.Add("x-oss-signature", sign.Signature);
         return Utils.StringUtils.ToQueryString(query, true, true);
     }
 
-    public async Task PutObjectAclAsync(string region, string bucket, string dir, string name, string acl)
+    public async Task PutObjectAclAsync(PutObjectAclInput input)
     {
         var headers = new SortedDictionary<string, string?>(StringComparer.Ordinal)
         {
-            { "x-oss-object-acl", acl }
+            ["x-oss-object-acl"] = input.Acl
         };
+
         var query = new SortedDictionary<string, string?>(StringComparer.Ordinal)
         {
-            { "acl", acl }
+            ["acl"] = input.Acl
         };
-        await SendAsync(HttpMethod.Put, $"{dir}/{name}", region, bucket, null, query, headers);
+
+        await SendAsync(HttpMethod.Put, EncodeObjectKey(GetObjectKey(input.Dir, input.Name)), input.Region, input.Bucket, null, query, headers);
     }
+
+    public async Task<CopyObjectOutput> CopyObjectAsync(CopyObjectInput input)
+    {
+        var copySource = $"/{input.SourceBucket}/{input.SourceDir}/{input.SourceName}";
+        if (!string.IsNullOrEmpty(input.SourceVersionId))
+        {
+            copySource += $"?versionId={input.SourceVersionId}";
+        }
+
+        var headers = new SortedDictionary<string, string?>(StringComparer.Ordinal)
+        {
+            ["x-oss-forbid-overwrite"] = input.ForbidOverwrite?.ToString().ToLowerInvariant(),
+            ["x-oss-copy-source"] = copySource,
+            ["x-oss-copy-source-if-match"] = input.CopySourceIfMatch,
+            ["x-oss-copy-source-if-none-match"] = input.CopySourceIfNoneMatch,
+            ["x-oss-copy-source-if-unmodified-since"] = input.CopySourceIfUnmodifiedSince?.ToUniversalTime().ToString(DateTimeFormats.Rfc1123),
+            ["x-oss-copy-source-if-modified-since"] = input.CopySourceIfModifiedSince?.ToUniversalTime().ToString(DateTimeFormats.Rfc1123),
+            ["x-oss-metadata-directive"] = input.MetadataDirective,
+            ["x-oss-server-side-encryption"] = input.ServerSideEncryption,
+            ["x-oss-server-side-encryption-key-id"] = input.ServerSideEncryptionKeyId,
+            ["x-oss-object-acl"] = input.ObjectAcl,
+            ["x-oss-storage-class"] = input.StorageClass,
+            ["x-oss-tagging"] = input.Tagging,
+            ["x-oss-tagging-directive"] = input.TaggingDirective,
+            ["x-oss-object-worm-mode"] = input.ObjectWormMode,
+            ["x-oss-object-worm-retain-until-date"] = input.ObjectWormRetainUntilDate?.ToUniversalTime().ToString(DateTimeFormats.Iso8601MillisecondsUtc),
+        };
+
+        if (input.Headers != null)
+        {
+            foreach (var kvp in input.Headers)
+            {
+                headers[kvp.Key] = kvp.Value;
+            }
+        }
+
+        var res = await SendAsync(HttpMethod.Put, EncodeObjectKey(GetObjectKey(input.Dir, input.Name)), input.Region, input.Bucket, null, null, headers);
+        return XmlUtil.Deserialize<CopyObjectOutput>(res) ?? throw new ArgumentException($"请求{ServiceName}返回数据反序列化失败，请联系管理员");
+    }
+
 
     async Task<string> SendAsync(HttpMethod method, string url, string region, string bucket, HttpContent? content = null, SortedDictionary<string, string?>? query = null, SortedDictionary<string, string?>? headers = null)
     {
@@ -193,7 +256,7 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
         var timestamp = AliyunOssHelper.GetTimestamp(time);
 
         headers ??= new SortedDictionary<string, string?>(StringComparer.Ordinal);
-        headers.Add("Date", time.ToString("r"));
+        headers.Add("Date", time.ToString(DateTimeFormats.Rfc1123));
         headers.Add("x-oss-content-sha256", UnsignedPayload);
         headers.Add("x-oss-date", timestamp);
         if (content != null)
@@ -232,6 +295,10 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
         return res;
     }
 
+
+    static string GetObjectKey(string? dir, string name) => string.IsNullOrEmpty(dir) ? name : $"{dir.TrimEnd('/')}/{name}";
+
+    static string EncodeObjectKey(string objectKey) => string.Join("/", objectKey.Split('/').Select(Uri.EscapeDataString));
 
     static SignOutput Sign(AliyunOssConfig config, HttpMethod method, string url, DateTime time, string region, string bucket, SortedDictionary<string, string?>? query, SortedDictionary<string, string?>? headers)
     {

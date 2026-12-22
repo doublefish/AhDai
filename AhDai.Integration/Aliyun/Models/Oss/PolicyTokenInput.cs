@@ -12,7 +12,7 @@ public class PolicyTokenInput
     /// </summary>
     public string Region { get; set; } = default!;
     /// <summary>
-    /// 容器
+    /// 存储空间
     /// </summary>
     public string Bucket { get; set; } = default!;
     /// <summary>

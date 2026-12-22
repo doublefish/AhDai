@@ -29,7 +29,7 @@ public class HttpLoggingHandler(ILogger<HttpLoggingHandler> logger) : Delegating
         {
             requestContent = await request.Content.ReadAsStringAsync(cancellationToken);
         }
-        if (_logger.IsEnabled(LogLevel.Information)) _logger.LogInformation("发送请求=>{Method} {RequestUri}\r\n{Content}", request.Method, request.RequestUri, requestContent.TruncateWithEllipsis(2048));
+        if (_logger.IsEnabled(LogLevel.Information)) _logger.LogInformation("发送请求=>{Method} {RequestUri}\r\n{Content}", request.Method, request.RequestUri, requestContent.TruncateWithEllipsis(4096));
         var watcher = new Stopwatch();
         watcher.Start();
         var response = await base.SendAsync(request, cancellationToken);

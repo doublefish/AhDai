@@ -6,13 +6,13 @@
 public class UploadCallbackOutput
 {
     /// <summary>
-    /// Bucket
-    /// </summary>
-    public string Bucket { get; set; } = default!;
-    /// <summary>
-    /// Region
+    /// 地域
     /// </summary>
     public string Region { get; set; } = default!;
+    /// <summary>
+    /// 存储空间
+    /// </summary>
+    public string Bucket { get; set; } = default!;
     /// <summary>
     /// 文件名
     /// </summary>

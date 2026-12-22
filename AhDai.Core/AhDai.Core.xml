@@ -51,17 +51,27 @@
         </member>
         <member name="F:AhDai.Core.Consts.DateTimeFormats.Iso8601Utc">
             <summary>
-            ISO 8601 UTC格式：yyyy-MM-ddTHH:mm:ssZ
+            ISO 8601 UTC格式：yyyy-MM-dd'T'HH:mm:ss'Z'
+            </summary>
+        </member>
+        <member name="F:AhDai.Core.Consts.DateTimeFormats.Iso8601MillisecondsUtc">
+            <summary>
+            ISO 8601 毫秒级 UTC格式：yyyy-MM-dd'T'HH:mm:ss.fff'Z'
             </summary>
         </member>
         <member name="F:AhDai.Core.Consts.DateTimeFormats.Iso8601WithOffset">
             <summary>
-            ISO 8601 带时区偏移格式：yyyy-MM-ddTHH:mm:sszzz
+            ISO 8601 带时区偏移格式：yyyy-MM-dd'T'HH:mm:sszzz
             </summary>
         </member>
-        <member name="F:AhDai.Core.Consts.DateTimeFormats.Iso8601WithOffsetMilliseconds">
+        <member name="F:AhDai.Core.Consts.DateTimeFormats.Iso8601MillisecondsWithOffset">
             <summary>
-            ISO 8601 带时区偏移及毫秒格式：yyyy-MM-ddTHH:mm:ss.fffzzz
+            ISO 8601 毫秒级 带时区偏移格式：yyyy-MM-dd'T'HH:mm:ss.fffzzz
+            </summary>
+        </member>
+        <member name="F:AhDai.Core.Consts.DateTimeFormats.Rfc1123">
+            <summary>
+            RFC 1123 格式（UTC）：ddd, dd MMM yyyy HH:mm:ss GMT
             </summary>
         </member>
         <member name="T:AhDai.Core.Consts.HashAlgorithms">
@@ -3764,9 +3774,14 @@
             XmlHelper
             </summary>
         </member>
-        <member name="M:AhDai.Core.Utils.XmlUtil.SerializeObject``1(``0,System.Boolean,System.Boolean)">
+        <member name="F:AhDai.Core.Utils.XmlUtil.Utf8NoBom">
             <summary>
-            高性能 XML 对象序列化（ 0 内存泄漏、JIT 级缓存、极低垃圾分配）
+            预定义高性能、去 BOM 头的 UTF-8 编码，彻底绝育多余的字节开销
+            </summary>
+        </member>
+        <member name="M:AhDai.Core.Utils.XmlUtil.Serialize``1(``0,System.Boolean,System.Boolean)">
+            <summary>
+            XML 序列化
             </summary>
             <typeparam name="T">待序列化的目标强类型</typeparam>
             <param name="obj">数据对象实例</param>
@@ -3774,15 +3789,22 @@
             <param name="indent">是否开启美化排版换行缩进（默认 false 压缩传输，高并发推荐）</param>
             <returns>序列化后的标准 XML 字符串</returns>
         </member>
+        <member name="M:AhDai.Core.Utils.XmlUtil.Deserialize``1(System.String)">
+            <summary>
+            XML 反序列化
+            </summary>
+            <typeparam name="T"></typeparam>
+            <param name="xml"></param>
+            <returns></returns>
+        </member>
         <member name="T:AhDai.Core.Utils.XmlUtil.XmlSerializerCache`1">
             <summary>
-            借由 .NET 运行时的天然隔离，JIT 编译器会为每一个不同的类型 T 编译出一份专属的静态内存地址。
-            完美的无锁（Lock-free）、零寻址开销的顶级单例守卫。
+            XML 序列化器缓存
             </summary>
         </member>
         <member name="T:AhDai.Core.Utils.XmlUtil.Utf8StringWriter">
             <summary>
-            自定义 StringWriter，强行修正微软官方默认输出 UTF-16 的设计缺陷
+            UTF-8 StringWriter
             </summary>
         </member>
         <member name="T:System.Text.RegularExpressions.Generated.MobileDeviceRegex_0">

@@ -56,7 +56,7 @@ public class ActionResult<T>(string actionId, int code, string message, T conten
     {
         var text = ContentType switch
         {
-            HttpContentTypes.Xml => Utils.XmlUtil.SerializeObject(this),
+            HttpContentTypes.Xml => Utils.XmlUtil.Serialize(this),
             _ => Utils.JsonUtil.Serialize(this),
         };
         //var bytes = Encoding.Default.GetBytes(text);

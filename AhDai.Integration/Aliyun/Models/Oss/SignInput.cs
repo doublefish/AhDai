@@ -15,11 +15,11 @@ internal class SignInput
     /// </summary>
     public DateTime Date { get; set; }
     /// <summary>
-    /// Region
+    /// 地域
     /// </summary>
     public string Region { get; set; } = default!;
     /// <summary>
-    /// Bucket
+    /// 存储空间
     /// </summary>
     public string Bucket { get; set; } = default!;
     /// <summary>

@@ -24,7 +24,7 @@ public static class HttpResponseExtensions
         response.StatusCode = StatusCodes.Status200OK;
         if (!string.IsNullOrEmpty(contentType) && (contentType == HttpContentTypes.Xml || contentType == HttpContentTypes.Html))
         {
-            return response.WriteAsync(Utils.XmlUtil.SerializeObject(data), cancellationToken);
+            return response.WriteAsync(Utils.XmlUtil.Serialize(data), cancellationToken);
         }
         else
         {
