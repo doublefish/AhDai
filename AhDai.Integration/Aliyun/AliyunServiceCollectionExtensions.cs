@@ -1,4 +1,6 @@
 ﻿using AhDai.Core.Infrastructure.DependencyInjection;
+using AhDai.Core.Infrastructure.Redis;
+using AhDai.Integration.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -19,6 +21,8 @@ public static class AliyunServiceCollectionExtensions
     public static IServiceCollection AddAliyunOssService(this IServiceCollection services, IConfiguration configuration, string key = "AliyunOss")
     {
         services.AddOptions<Configs.AliyunOssConfig>(configuration, key);
+        services.AddRedisService(configuration);
+        services.AddRedisKeyBuilder();
         services.AddScoped<IAliyunOssService, AliyunOssService>();
         return services;
     }

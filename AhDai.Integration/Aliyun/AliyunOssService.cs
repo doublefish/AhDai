@@ -1,6 +1,8 @@
 ﻿using AhDai.Core.Consts;
 using AhDai.Core.Extensions;
+using AhDai.Core.Infrastructure.Redis;
 using AhDai.Core.Utils;
+using AhDai.Integration.Abstractions;
 using AhDai.Integration.Aliyun.Configs;
 using AhDai.Integration.Aliyun.Models.Oss;
 using AhDai.Integration.Aliyun.Providers;
@@ -23,14 +25,17 @@ namespace AhDai.Integration.Aliyun;
 /// AliyunOssService
 /// </summary>
 [Attributes.Service()]
-internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpClientFactory httpClientFactory)
+internal class AliyunOssService(IBaseRedisService redisService, IRedisKeyBuilder redisKeyBuilder, IAliyunOssConfigProvider configProvider, IHttpClientFactory httpClientFactory)
     : BaseService<AliyunOssConfig, IAliyunOssConfigProvider>(configProvider, httpClientFactory)
     , IAliyunOssService
 {
+    readonly IBaseRedisService _redisService = redisService;
+    readonly IRedisKeyBuilder _redisKeyBuilder = redisKeyBuilder;
+
     const string SignatureVersion = "OSS4-HMAC-SHA256";
     const string UnsignedPayload = "UNSIGNED-PAYLOAD";
-    const string CallbackKeyUrl = "https://gosspublic.alicdn.com/callback_pub_key_v1.pem";
-    const string CallbackKeyUrl2 = "http://gosspublic.alicdn.com/callback_pub_key_v1.pem";
+    const string CallbackPublicKeyUrl = "https://gosspublic.alicdn.com/callback_pub_key_v1.pem";
+    const string CallbackPublicKeyHttpUrl = "http://gosspublic.alicdn.com/callback_pub_key_v1.pem";
 
     readonly FileExtensionContentTypeProvider ContentTypeProvider = new();
 
@@ -99,24 +104,42 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
         var publicKeyUrl = Encoding.ASCII.GetString(Convert.FromBase64String(publicKeyUrlBase64));
 
         // 校验公钥地址
-        if (publicKeyUrl != CallbackKeyUrl && publicKeyUrl != CallbackKeyUrl2) throw new ArgumentException("无效的OSS回调公钥地址");
+        if (publicKeyUrl != CallbackPublicKeyUrl && publicKeyUrl != CallbackPublicKeyHttpUrl) throw new ArgumentException("无效的OSS回调公钥地址");
 
-        var client = CreateHttpClient();
-        client.Timeout = TimeSpan.FromSeconds(5);
-        client.MaxResponseContentBufferSize = 16 * 1024;
+        string pem;
 
-        var response = await ExecuteAsync(client, client => client.GetAsync(CallbackKeyUrl));
-        response.EnsureSuccessStatusCode();
+        var rdb = _redisService.GetDatabase();
+        var cacheKey = _redisKeyBuilder.Build("AliyunOss:CallbackPublicKey:v1");
+        var cachedPem = await rdb.StringGetAsync(cacheKey);
+        if (cachedPem.HasValue)
+        {
+            pem = cachedPem.ToString();
+        }
+        else
+        {
+            var client = CreateHttpClient();
+            client.Timeout = TimeSpan.FromSeconds(3);
+            client.MaxResponseContentBufferSize = 16 * 1024;
 
-        var pem = await response.Content.ReadAsStringAsync();
+            var response = await ExecuteAsync(client, client => client.GetAsync(CallbackPublicKeyUrl, cancellationToken), cancellationToken);
+            response.EnsureSuccessStatusCode();
+
+            pem = await response.Content.ReadAsStringAsync(cancellationToken);
+            await rdb.StringSetAsync(cacheKey, cachedPem, TimeSpan.FromDays(1));
+        }
 
         var data = $"{request.Path.Value}{request.QueryString.Value ?? ""}\n{body}";
 
         var res = AliyunOssHelper.VerifySignature(pem, data, authorization);
         if (!res) throw new ArgumentException("验签失败");
 
+        if (!cachedPem.HasValue)
+        {
+            await rdb.StringSetAsync(cacheKey, pem, TimeSpan.FromDays(1));
+        }
+
         var json = body.Replace("\"width\":,", "\"width\":null,").Replace("\"height\":,", "\"height\":null,");
-        return JsonUtil.Deserialize<UploadCallbackOutput>(json) ?? throw new ArgumentException($"反序列换请求内容发生异常=>{body}");
+        return JsonUtil.Deserialize<UploadCallbackOutput>(json) ?? throw new ArgumentException($"响应内容反序列化失败=>{body}");
     }
 
     public async Task PutObjectAsync(PutObjectInput input)

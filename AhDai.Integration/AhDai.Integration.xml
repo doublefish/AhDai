@@ -103,7 +103,7 @@
             AliyunOssService
             </summary>
         </member>
-        <member name="M:AhDai.Integration.Aliyun.AliyunOssService.#ctor(AhDai.Integration.Aliyun.Providers.IAliyunOssConfigProvider,System.Net.Http.IHttpClientFactory)">
+        <member name="M:AhDai.Integration.Aliyun.AliyunOssService.#ctor(AhDai.Core.Infrastructure.Redis.IBaseRedisService,AhDai.Integration.Abstractions.IRedisKeyBuilder,AhDai.Integration.Aliyun.Providers.IAliyunOssConfigProvider,System.Net.Http.IHttpClientFactory)">
             <summary>
             AliyunOssService
             </summary>
@@ -473,7 +473,7 @@
         </member>
         <member name="P:AhDai.Integration.Aliyun.Models.Oss.CopyObjectInput.SourceVersionId">
             <summary>
-            源文件版本ID
+            源文件版本Id
             </summary>
         </member>
         <member name="P:AhDai.Integration.Aliyun.Models.Oss.CopyObjectInput.CopySourceIfMatch">
@@ -629,7 +629,7 @@
         </member>
         <member name="P:AhDai.Integration.Aliyun.Models.Oss.GetObjectUrlInput.Expiration">
             <summary>
-            过期时间（s）
+            链接有效期，单位为秒，范围 1 至 604800。
             </summary>
         </member>
         <member name="P:AhDai.Integration.Aliyun.Models.Oss.GetObjectUrlInput.Parameters">
@@ -757,6 +757,11 @@
             文件名
             </summary>
         </member>
+        <member name="P:AhDai.Integration.Aliyun.Models.Oss.PutObjectAclInput.VersionId">
+            <summary>
+            文件版本Id
+            </summary>
+        </member>
         <member name="P:AhDai.Integration.Aliyun.Models.Oss.PutObjectAclInput.Acl">
             <summary>
             访问权限
@@ -794,12 +799,12 @@
         </member>
         <member name="P:AhDai.Integration.Aliyun.Models.Oss.PutObjectInput.Stream">
             <summary>
-            文件流（与 FilePath 二选一）
+            文件流（与 FilePath 二选一）。从当前位置上传到末尾，由调用方负责释放。
             </summary>
         </member>
         <member name="P:AhDai.Integration.Aliyun.Models.Oss.PutObjectInput.EnableMD5">
             <summary>
-            启用MD5
+            计算上传内容的 MD5。不可定位的流会先缓冲，超过 64 KB 时使用临时文件。
             </summary>
         </member>
         <member name="P:AhDai.Integration.Aliyun.Models.Oss.SignInput.Method">
@@ -9603,31 +9608,22 @@
             <param name="length"></param>
             <returns></returns>
         </member>
-        <member name="M:AhDai.Integration.Utils.StringUtils.ToQueryString(System.Collections.Generic.IDictionary{System.String,System.String},System.Boolean,System.Boolean,System.Boolean)">
+        <member name="M:AhDai.Integration.Utils.StringUtils.ToQueryString(System.Collections.Generic.IDictionary{System.String,System.String},System.Boolean,System.Boolean)">
             <summary>
             ToQueryString
             </summary>
             <param name="dict"></param>
             <param name="ignoreNullOrEmpty"></param>
             <param name="escape"></param>
-            <param name="percent"></param>
             <returns></returns>
         </member>
-        <member name="M:AhDai.Integration.Utils.StringUtils.ObjectToQueryString(System.Object,System.Boolean,System.Boolean,System.Boolean)">
+        <member name="M:AhDai.Integration.Utils.StringUtils.ObjectToQueryString(System.Object,System.Boolean,System.Boolean)">
             <summary>
             ToQueryString
             </summary>
             <param name="obj"></param>
             <param name="ignoreNullOrEmpty"></param>
             <param name="escape"></param>
-            <param name="percent"></param>
-            <returns></returns>
-        </member>
-        <member name="M:AhDai.Integration.Utils.StringUtils.PercentCode(System.String)">
-            <summary>
-            PercentCode
-            </summary>
-            <param name="str"></param>
             <returns></returns>
         </member>
         <member name="T:AhDai.Integration.WeChat.BaseWeChatService`2">

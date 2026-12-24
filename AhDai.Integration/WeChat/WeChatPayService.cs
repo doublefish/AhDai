@@ -138,7 +138,7 @@ internal class WeChatPayService(IWeChatPayConfigProvider configProvider, IHttpCl
 
         var output = JsonUtil.Deserialize<OrderNotifyOutput>(bodyString) ?? throw new ArgumentException("反序列化失败");
         var resourceJson = Decrypt(output.Resource.Nonce, output.Resource.AssociatedData, output.Resource.Ciphertext, config.ApiKey);
-        output.DecrypResource = JsonUtil.Deserialize<OrderNotifyResourceDecryptOutput>(resourceJson) ?? throw new ArgumentException("反序列换解密后的资源数据失败");
+        output.DecrypResource = JsonUtil.Deserialize<OrderNotifyResourceDecryptOutput>(resourceJson) ?? throw new ArgumentException("解密后的资源数据反序列化失败");
         return output;
     }
 
