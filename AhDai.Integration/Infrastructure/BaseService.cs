@@ -152,7 +152,7 @@ public abstract class BaseService : IBaseService
         {
             if (data != null)
             {
-                var queryString = Utils.StringUtils.ObjectToQueryString(data, true);
+                var queryString = Utils.StringUtils.ObjectToQueryString(data, ignoreNullOrEmpty: true);
                 url += "?" + queryString;
             }
             //content = JsonContent.Create("");

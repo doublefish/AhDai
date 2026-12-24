@@ -29,14 +29,19 @@ internal abstract class BaseWeChatService<TConfig, TConfigProvider>(IBaseRedisSe
 
     public async Task<string?> VerifyTokenAsync(HttpContext httpContext)
     {
+        var request = httpContext.Request;
+
+        var signature = request.Query["signature"].FirstOrDefault() ?? "";
+        var nonce = request.Query["nonce"].FirstOrDefault() ?? "";
+        var timestamp = request.Query["timestamp"].FirstOrDefault() ?? "";
+        var echoStr = request.Query["echostr"].FirstOrDefault() ?? "";
+
         var config = await GetConfigAsync();
-        var signature = httpContext.Request.Query["signature"].FirstOrDefault() ?? "";
-        var nonce = httpContext.Request.Query["nonce"].FirstOrDefault() ?? "";
-        var timestamp = httpContext.Request.Query["timestamp"].FirstOrDefault() ?? "";
-        var echoStr = httpContext.Request.Query["echostr"].FirstOrDefault() ?? "";
         var token = config.Token;
+
         var paras = new string[] { timestamp, nonce, token };
         Array.Sort(paras);
+
         var dataToSign = string.Join("", paras);
         var hashBytes = SHA1.HashData(Encoding.UTF8.GetBytes(dataToSign));
         var hash = Utils.StringUtils.ConvertToHexString(hashBytes);
@@ -146,7 +151,7 @@ internal abstract class BaseWeChatService<TConfig, TConfigProvider>(IBaseRedisSe
             { "jsapi_ticket", ticket.Ticket },
             { "url", input.Url },
         };
-        var dataToSign = Utils.StringUtils.ToQueryString(sorted, true);
+        var dataToSign = Utils.StringUtils.ToQueryString(sorted, ignoreNullOrEmpty: true);
         var hashBytes = SHA1.HashData(Encoding.UTF8.GetBytes(dataToSign));
         output.Signature = Utils.StringUtils.ConvertToHexString(hashBytes);
         return output;

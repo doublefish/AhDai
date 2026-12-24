@@ -66,7 +66,7 @@ internal abstract class BaseAliyunService<TConfig, TConfigProvider>(TConfigProvi
         }
         var canonicalheaderString = canonicalheaderBuilder.ToString();
         var signedHeaderNameString = signedHeaderNameBuilder.ToString().TrimEnd(';');
-        var canonicalQueryString = Utils.StringUtils.ToQueryString(query, true) + $"{(_authType == 0 ? "&" : "")}action={action}";
+        var canonicalQueryString = Utils.StringUtils.ToQueryString(query, ignoreNullOrEmpty: true) + $"{(_authType == 0 ? "&" : "")}action={action}";
         var canonicalRequestString = string.Join("\n", method.Method.ToUpper(), "/", canonicalQueryString, canonicalheaderString, signedHeaderNameString, requestPayloadString);
         Console.WriteLine("canonicalRequest: {0}", canonicalRequestString);
         var canonicalRequestHashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(canonicalRequestString));

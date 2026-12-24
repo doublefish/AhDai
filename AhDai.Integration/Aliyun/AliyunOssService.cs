@@ -29,6 +29,8 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
 {
     const string SignatureVersion = "OSS4-HMAC-SHA256";
     const string UnsignedPayload = "UNSIGNED-PAYLOAD";
+    const string CallbackKeyUrl = "https://gosspublic.alicdn.com/callback_pub_key_v1.pem";
+    const string CallbackKeyUrl2 = "http://gosspublic.alicdn.com/callback_pub_key_v1.pem";
 
     readonly FileExtensionContentTypeProvider ContentTypeProvider = new();
 
@@ -84,24 +86,31 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
 
     public async Task<UploadCallbackOutput> UploadCallbackAsync(HttpContext httpContext)
     {
-        var config = await GetConfigAsync();
-        //_logger.LogInformation("请求头：{Headers}", JsonUtil.Serialize(httpContext.Request.Headers));
-        var body = await httpContext.Request.ReadBodyAsync();
+        var request = httpContext.Request;
+        var cancellationToken = httpContext.RequestAborted;
+
+        //_logger.LogInformation("请求头：{Headers}", JsonUtil.Serialize(request.Headers));
+        var body = await request.ReadBodyAsync();
         //_logger.LogInformation("请求内容：{Body}", body);
 
-        var authorization = httpContext.Request.Headers.Authorization.FirstOrDefault() ?? throw new ArgumentException("未读取到：Authorization");
+        var authorization = request.Headers.Authorization.FirstOrDefault() ?? throw new ArgumentException("未读取到：Authorization");
 
-        var publicKeyUrlBase64 = httpContext.Request.Headers["x-oss-pub-key-url"].FirstOrDefault() ?? throw new ArgumentException("未读取到：x-oss-pub-key-url");
+        var publicKeyUrlBase64 = request.Headers["x-oss-pub-key-url"].FirstOrDefault() ?? throw new ArgumentException("未读取到：x-oss-pub-key-url");
         var publicKeyUrl = Encoding.ASCII.GetString(Convert.FromBase64String(publicKeyUrlBase64));
 
-        var client = CreateHttpClient(config.Host);
-        var response = await ExecuteAsync(client, client => client.GetAsync(publicKeyUrl));
-        response.EnsureSuccessStatusCode();
-        var pem = await response.Content.ReadAsStringAsync();
-        pem = pem.Replace("-----BEGIN PUBLIC KEY-----\n", "").Replace("-----END PUBLIC KEY-----", "").Replace("\n", "");
-        //var keyBytes = Convert.FromBase64String(pem);
+        // 校验公钥地址
+        if (publicKeyUrl != CallbackKeyUrl && publicKeyUrl != CallbackKeyUrl2) throw new ArgumentException("无效的OSS回调公钥地址");
 
-        var data = $"{httpContext.Request.Path.Value}{httpContext.Request.QueryString.Value ?? ""}\n{body}";
+        var client = CreateHttpClient();
+        client.Timeout = TimeSpan.FromSeconds(5);
+        client.MaxResponseContentBufferSize = 16 * 1024;
+
+        var response = await ExecuteAsync(client, client => client.GetAsync(CallbackKeyUrl));
+        response.EnsureSuccessStatusCode();
+
+        var pem = await response.Content.ReadAsStringAsync();
+
+        var data = $"{request.Path.Value}{request.QueryString.Value ?? ""}\n{body}";
 
         var res = AliyunOssHelper.VerifySignature(pem, data, authorization);
         if (!res) throw new ArgumentException("验签失败");
@@ -181,7 +190,9 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
             }
         }
 
-        var additionalHeaderNames = AliyunOssHelper.GetAdditionalHeaderName(null);
+        AliyunOssHelper.NormalizeHeaders(headers);
+
+        var additionalHeaderNames = AliyunOssHelper.GetAdditionalHeaderNames(headers);
         if (additionalHeaderNames.Count > 0)
         {
             var additionalHeaderNameString = string.Join(';', additionalHeaderNames);
@@ -190,7 +201,7 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
 
         var sign = Sign(config, HttpMethod.Get, GetObjectKey(input.Dir, input.Name), time, input.Region, input.Bucket, query, headers);
         query.Add("x-oss-signature", sign.Signature);
-        return Utils.StringUtils.ToQueryString(query, true, true);
+        return AliyunOssHelper.BuildCanonicalQueryString(query);
     }
 
     public async Task PutObjectAclAsync(PutObjectAclInput input)
@@ -202,7 +213,7 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
 
         var query = new SortedDictionary<string, string?>(StringComparer.Ordinal)
         {
-            ["acl"] = input.Acl
+            ["acl"] = null
         };
         if (!string.IsNullOrEmpty(input.VersionId))
         {
@@ -214,7 +225,7 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
 
     public async Task<CopyObjectOutput> CopyObjectAsync(CopyObjectInput input)
     {
-        var copySource = $"/{input.SourceBucket}/{input.SourceDir}/{input.SourceName}";
+        var copySource = $"/{input.SourceBucket}/{GetObjectKey(input.SourceDir, input.SourceName)}";
         if (!string.IsNullOrEmpty(input.SourceVersionId))
         {
             copySource += $"?versionId={input.SourceVersionId}";
@@ -260,9 +271,11 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
         var timestamp = AliyunOssHelper.GetTimestamp(time);
 
         headers ??= new SortedDictionary<string, string?>(StringComparer.Ordinal);
+
         headers.Add("Date", time.ToString(DateTimeFormats.Rfc1123));
         headers.Add("x-oss-content-sha256", UnsignedPayload);
         headers.Add("x-oss-date", timestamp);
+
         if (content != null)
         {
             foreach (var header in content.Headers)
@@ -270,6 +283,8 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
                 headers.Add(header.Key, header.Value.FirstOrDefault() ?? "");
             }
         }
+
+        AliyunOssHelper.NormalizeHeaders(headers);
 
         var sign = Sign(config, method, url, time, region, bucket, query, headers);
         var authorization = $"{SignatureVersion} Credential={config.AccessKeyId}/{AliyunOssHelper.GetScope(date, region)}";
@@ -279,12 +294,12 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
         }
         authorization += $",Signature={sign.Signature}";
 
-        var queryString = Utils.StringUtils.ToQueryString(query, true);
+        var queryString = AliyunOssHelper.BuildCanonicalQueryString(query);
 
         var host = AliyunOssHelper.GetHost(region, bucket);
         var client = CreateHttpClient(host);
         client.Timeout = TimeSpan.FromMinutes(30);
-        var request = new HttpRequestMessage(method, url + $"?{queryString}");
+        var request = new HttpRequestMessage(method, string.IsNullOrEmpty(queryString) ? url : $"{url}?{queryString}");
         request.Headers.TryAddWithoutValidation("Authorization", authorization);
         foreach (var header in headers)
         {
@@ -310,10 +325,10 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
         var timestamp = AliyunOssHelper.GetTimestamp(time);
         var scope = AliyunOssHelper.GetScope(date, region);
 
-        var additionalHeaderNames = AliyunOssHelper.GetAdditionalHeaderName(headers);
+        var additionalHeaderNames = AliyunOssHelper.GetAdditionalHeaderNames(headers);
         var additionalHeaderNameString = string.Join(';', additionalHeaderNames);
-        var canonicalheaderString = AliyunOssHelper.JoinHeaderToSign(headers, additionalHeaderNames);
-        var canonicalQueryString = Utils.StringUtils.ToQueryString(query, true, true);
+        var canonicalheaderString = AliyunOssHelper.BuildCanonicalHeaders(headers, additionalHeaderNames);
+        var canonicalQueryString = AliyunOssHelper.BuildCanonicalQueryString(query);
         var canonicalRequestString = string.Join("\n", method.Method.ToUpper(), $"/{bucket}/{url}", canonicalQueryString, canonicalheaderString, additionalHeaderNameString, UnsignedPayload);
         Console.WriteLine("canonicalRequest: {0}", canonicalRequestString);
         var canonicalRequestHashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(canonicalRequestString));

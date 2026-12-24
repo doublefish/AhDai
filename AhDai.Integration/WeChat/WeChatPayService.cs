@@ -113,17 +113,18 @@ internal class WeChatPayService(IWeChatPayConfigProvider configProvider, IHttpCl
 
     public async Task<OrderNotifyOutput> GetNotifyResultAsync(HttpContext httpContext)
     {
-        if (_logger.IsEnabled(LogLevel.Information)) _logger.LogInformation("请求头：{Headers}", JsonUtil.Serialize(httpContext.Request.Headers));
+        var request = httpContext.Request;
+        if (_logger.IsEnabled(LogLevel.Information)) _logger.LogInformation("请求头：{Headers}", JsonUtil.Serialize(request.Headers));
 
-        var timestamp = httpContext.Request.Headers["Wechatpay-Timestamp"].FirstOrDefault() ?? throw new ArgumentException("验签失败：未读取到时间戳");
+        var timestamp = request.Headers["Wechatpay-Timestamp"].FirstOrDefault() ?? throw new ArgumentException("验签失败：未读取到时间戳");
         var seconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - timestamp.ToInt64(0);
         if (seconds > 300) throw new ArgumentException("验签失败：已过期");
-        var nonce = httpContext.Request.Headers["Wechatpay-Nonce"].FirstOrDefault() ?? "";
-        var serialNo = httpContext.Request.Headers["Wechatpay-Serial"].FirstOrDefault() ?? throw new ArgumentException("验签失败：未读取到证书序列号");
-        var signature = httpContext.Request.Headers["Wechatpay-Signature"].FirstOrDefault() ?? throw new ArgumentException("验签失败：未读取到签名");
+        var nonce = request.Headers["Wechatpay-Nonce"].FirstOrDefault() ?? "";
+        var serialNo = request.Headers["Wechatpay-Serial"].FirstOrDefault() ?? throw new ArgumentException("验签失败：未读取到证书序列号");
+        var signature = request.Headers["Wechatpay-Signature"].FirstOrDefault() ?? throw new ArgumentException("验签失败：未读取到签名");
 
-        httpContext.Request.Body.Position = 0;
-        using var requestReader = new StreamReader(httpContext.Request.Body, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
+        request.Body.Position = 0;
+        using var requestReader = new StreamReader(request.Body, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
         var bodyString = await requestReader.ReadToEndAsync();
         if (string.IsNullOrEmpty(bodyString)) throw new ArgumentException("验签失败：未读取到内容");
 
@@ -234,7 +235,7 @@ internal class WeChatPayService(IWeChatPayConfigProvider configProvider, IHttpCl
 
     static string SignData2(SortedDictionary<string, string?> data, string key)
     {
-        var dataToSign = Utils.StringUtils.ToQueryString(data, true);
+        var dataToSign = Utils.StringUtils.ToQueryString(data, ignoreNullOrEmpty: true);
         dataToSign += $"key={key}";
 
         var hash = MD5.HashData(Encoding.UTF8.GetBytes(dataToSign));

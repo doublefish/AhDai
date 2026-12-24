@@ -377,16 +377,20 @@ internal class ESignService(IESignConfigProvider configProvider, IHttpClientFact
 
     public async Task<SignFlowNotifyOutput> GetSignFlowNotifyResultAsync(HttpContext httpContext)
     {
-        if (_logger.IsEnabled(LogLevel.Information)) _logger.LogInformation("请求头：{Headers}", JsonUtil.Serialize(httpContext.Request.Headers));
-        var appId = httpContext.Request.Headers["X-Tsign-Open-App-Id"].FirstOrDefault() ?? throw new ArgumentException("验签失败：未读取到AppId");
-        var signature = httpContext.Request.Headers["X-Tsign-Open-SIGNATURE"].FirstOrDefault() ?? throw new ArgumentException("验签失败：未读取到签名");
-        var timestamp = httpContext.Request.Headers["X-Tsign-Open-TIMESTAMP"].FirstOrDefault() ?? throw new ArgumentException("验签失败：未读取到时间戳");
-        httpContext.Request.Body.Position = 0;
-        using var requestReader = new StreamReader(httpContext.Request.Body, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
+        var request = httpContext.Request;
+        if (_logger.IsEnabled(LogLevel.Information)) _logger.LogInformation("请求头：{Headers}", JsonUtil.Serialize(request.Headers));
+
+        var appId = request.Headers["X-Tsign-Open-App-Id"].FirstOrDefault() ?? throw new ArgumentException("验签失败：未读取到AppId");
+        var signature = request.Headers["X-Tsign-Open-SIGNATURE"].FirstOrDefault() ?? throw new ArgumentException("验签失败：未读取到签名");
+        var timestamp = request.Headers["X-Tsign-Open-TIMESTAMP"].FirstOrDefault() ?? throw new ArgumentException("验签失败：未读取到时间戳");
+        
+        request.Body.Position = 0;
+        using var requestReader = new StreamReader(request.Body, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
         var body = await requestReader.ReadToEndAsync();
         if (_logger.IsEnabled(LogLevel.Information)) _logger.LogInformation("请求体：{Body}", body);
+
         var sorted = new SortedDictionary<string, string>();
-        foreach (var kvp in httpContext.Request.Query)
+        foreach (var kvp in request.Query)
         {
             sorted.Add(kvp.Key, kvp.Value.ToString());
         }
@@ -394,9 +398,10 @@ internal class ESignService(IESignConfigProvider configProvider, IHttpClientFact
 
         var config = await GetConfigAsync();
         if (appId != config.AppId) throw new ArgumentException("验签失败：AppId不一致");
+
         VerifySignature(timestamp + query + body, signature, config.AppSecret);
-        var output = JsonUtil.Deserialize<SignFlowNotifyOutput>(body) ?? throw new ArgumentException("反序列化失败");
-        return output;
+
+        return JsonUtil.Deserialize<SignFlowNotifyOutput>(body) ?? throw new ArgumentException("反序列化失败");
     }
     #endregion
 

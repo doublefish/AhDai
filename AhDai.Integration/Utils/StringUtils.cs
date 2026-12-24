@@ -60,16 +60,15 @@ public class StringUtils
     /// <param name="dict"></param>
     /// <param name="ignoreNullOrEmpty"></param>
     /// <param name="escape"></param>
-    /// <param name="percent"></param>
     /// <returns></returns>
-    public static string ToQueryString(IDictionary<string, string?>? dict, bool ignoreNullOrEmpty = false, bool escape = false, bool percent = false)
+    public static string ToQueryString(IDictionary<string, string?>? dict, bool ignoreNullOrEmpty = false, bool escape = false)
     {
         if (dict == null || dict.Count == 0) return "";
 
         var builder = new StringBuilder();
         foreach (var kvp in dict)
         {
-            AppendParameter(builder, kvp.Key, kvp.Value, ignoreNullOrEmpty, escape, percent);
+            AppendParameter(builder, kvp.Key, kvp.Value, ignoreNullOrEmpty, escape);
         }
         return builder.ToString();
     }
@@ -80,9 +79,8 @@ public class StringUtils
     /// <param name="obj"></param>
     /// <param name="ignoreNullOrEmpty"></param>
     /// <param name="escape"></param>
-    /// <param name="percent"></param>
     /// <returns></returns>
-    public static string ObjectToQueryString(object? obj, bool ignoreNullOrEmpty = false, bool escape = false, bool percent = false)
+    public static string ObjectToQueryString(object? obj, bool ignoreNullOrEmpty = false, bool escape = false)
     {
         if (obj == null) return "";
 
@@ -92,12 +90,12 @@ public class StringUtils
         {
             var key = p.JsonName ?? p.Info.Name;
             var val = p.Info.GetValue(obj)?.ToString();
-            AppendParameter(builder, key, val, ignoreNullOrEmpty, escape, percent);
+            AppendParameter(builder, key, val, ignoreNullOrEmpty, escape);
         }
         return builder.ToString();
     }
 
-    static StringBuilder AppendParameter(StringBuilder builder, string key, string? value, bool ignoreNullOrEmpty, bool escape, bool percent)
+    static StringBuilder AppendParameter(StringBuilder builder, string key, string? value, bool ignoreNullOrEmpty, bool escape)
     {
         var v = value ?? "";
         if (ignoreNullOrEmpty && string.IsNullOrEmpty(v)) return builder;
@@ -111,28 +109,8 @@ public class StringUtils
             v = Uri.EscapeDataString(v);
         }
 
-        if (percent)
-        {
-            k = PercentCode(k);
-            v = PercentCode(v);
-        }
-
         builder.Append(k).Append('=').Append(v);
 
         return builder;
-    }
-
-    /// <summary>
-    /// PercentCode
-    /// </summary>
-    /// <param name="str"></param>
-    /// <returns></returns>
-    public static string PercentCode(string str)
-    {
-        if (str.Contains('+') || str.Contains('*') || str.Contains("%7E"))
-        {
-            Console.WriteLine("PercentCode: {0}", str);
-        }
-        return str.Replace("+", "%20").Replace("*", "%2A").Replace("%7E", "~");
     }
 }

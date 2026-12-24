@@ -84,7 +84,7 @@ internal class BaiduOcrService(IBaseRedisService redisService, IRedisKeyBuilder 
             var base64String = await Utils.StringUtils.ConvertToBase64Async(input.File);
             input.SetFile(base64String, fileType);
         }
-        var queryString = Utils.StringUtils.ObjectToQueryString(input, true, true);
+        var queryString = Utils.StringUtils.ObjectToQueryString(input, ignoreNullOrEmpty: true, escape: true);
         return await SendContentAsync<TOutput>(method, url, new StringContent(queryString, new MediaTypeHeaderValue("application/x-www-form-urlencoded")));
     }
 

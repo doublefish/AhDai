@@ -193,7 +193,7 @@ internal class HikIoTService(IBaseRedisService redisService, IRedisKeyBuilder re
         {
             if (query != null)
             {
-                var queryString = Utils.StringUtils.ObjectToQueryString(query, true);
+                var queryString = Utils.StringUtils.ObjectToQueryString(query, ignoreNullOrEmpty: true);
                 if (!string.IsNullOrEmpty(queryString))
                 {
                     var encrypted = HikIoTRsaHelper.EncryptWithPrivateKey(config.AppSecret, queryString);

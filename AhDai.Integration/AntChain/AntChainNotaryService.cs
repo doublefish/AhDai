@@ -86,11 +86,11 @@ internal class AntChainNotaryService(IAntChainNotaryConfigProvider configProvide
         {
             signParas.Add(kvp.Key, kvp.Value);
         }
-        var dataToSign = Utils.StringUtils.ToQueryString(signParas, false, true, true);
+        var dataToSign = Utils.StringUtils.ToQueryString(signParas, ignoreNullOrEmpty: false, escape: true);
         Console.WriteLine("dataToSign: {0}", dataToSign);
         var sign = ComputeSignature(dataToSign, config.AccessKeySecret);
         query.Add("sign", sign);
-        var queryString = Utils.StringUtils.ToQueryString(query, false, true);
+        var queryString = Utils.StringUtils.ToQueryString(query, ignoreNullOrEmpty: false, escape: true);
 
         var client = CreateHttpClient(config.Host);
         client.Timeout = TimeSpan.FromMinutes(30);
