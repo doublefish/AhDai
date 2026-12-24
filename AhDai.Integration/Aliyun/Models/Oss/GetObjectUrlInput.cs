@@ -55,7 +55,7 @@ public class GetObjectUrlInput
     public string? AcceptEncoding { get; set; }
 
     /// <summary>
-    /// 过期时间（s）
+    /// 链接有效期，单位为秒，范围 1 至 604800。
     /// </summary>
     public long Expiration { get; set; }
     /// <summary>

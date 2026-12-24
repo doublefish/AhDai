@@ -22,6 +22,10 @@ public class PutObjectAclInput
     /// </summary>
     public string Name { get; set; } = default!;
     /// <summary>
+    /// 文件版本Id
+    /// </summary>
+    public string? VersionId { get; set; }
+    /// <summary>
     /// 访问权限
     /// </summary>
     public string Acl { get; set; } = default!;

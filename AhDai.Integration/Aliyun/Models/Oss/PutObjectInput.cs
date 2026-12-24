@@ -28,11 +28,11 @@ public class PutObjectInput
     /// </summary>
     public string? FilePath { get; set; }
     /// <summary>
-    /// 文件流（与 FilePath 二选一）
+    /// 文件流（与 FilePath 二选一）。从当前位置上传到末尾，由调用方负责释放。
     /// </summary>
     public Stream? Stream { get; set; }
     /// <summary>
-    /// 启用MD5
+    /// 计算上传内容的 MD5。不可定位的流会先缓冲，超过 64 KB 时使用临时文件。
     /// </summary>
     public bool EnableMD5 { get; set; }
 }

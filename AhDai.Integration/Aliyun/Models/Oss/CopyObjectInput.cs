@@ -44,7 +44,7 @@ public class CopyObjectInput
     /// </summary>
     public string SourceName { get; set; } = default!;
     /// <summary>
-    /// 源文件版本ID
+    /// 源文件版本Id
     /// </summary>
     public string? SourceVersionId { get; set; }
     /// <summary>

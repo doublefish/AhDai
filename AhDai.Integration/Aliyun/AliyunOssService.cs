@@ -53,7 +53,7 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
         policyConfig.Conditions.Add(["starts-with", "$key", input.KeyPrefix]);
         if (input.ContentTypes != null && input.ContentTypes.Length > 0)
         {
-            policyConfig.Conditions.Add(["in", "content-type", input.ContentTypes]);
+            policyConfig.Conditions.Add(["in", "$content-type", input.ContentTypes]);
         }
 
         var callback = new Dictionary<string, object>()
@@ -204,6 +204,10 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
         {
             ["acl"] = input.Acl
         };
+        if (!string.IsNullOrEmpty(input.VersionId))
+        {
+            query.Add("versionId", input.VersionId);
+        }
 
         await SendAsync(HttpMethod.Put, EncodeObjectKey(GetObjectKey(input.Dir, input.Name)), input.Region, input.Bucket, content: null, query, headers);
     }
