@@ -144,20 +144,11 @@ internal class AliyunOssService(IBaseRedisService redisService, IRedisKeyBuilder
 
     public async Task PutObjectAsync(PutObjectInput input)
     {
-        Stream stream;
-        if (!string.IsNullOrEmpty(input.FilePath))
-        {
-            if (!File.Exists(input.FilePath) || Directory.Exists(input.FilePath)) throw new ArgumentException($"无效的文件地址：{input.FilePath}");
-            stream = File.OpenRead(input.FilePath);
-        }
-        else if (input.Stream != null)
-        {
-            stream = input.Stream;
-        }
-        else
-        {
-            throw new ArgumentException("FilePath 和 Stream 不可同时为空");
-        }
+        if (!string.IsNullOrEmpty(input.FilePath) && !File.Exists(input.FilePath)) throw new ArgumentException($"无效的文件地址：{input.FilePath}");
+
+        await using var fileStream = string.IsNullOrEmpty(input.FilePath) ? null : File.OpenRead(input.FilePath);
+
+        var stream = fileStream ?? input.Stream ?? throw new ArgumentException("FilePath 和 Stream 不可同时为空");
 
         var exntesion = Path.GetExtension(input.Name);
         var contentType = GetContentType(exntesion);
