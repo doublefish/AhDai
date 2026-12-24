@@ -205,7 +205,7 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
             ["acl"] = input.Acl
         };
 
-        await SendAsync(HttpMethod.Put, EncodeObjectKey(GetObjectKey(input.Dir, input.Name)), input.Region, input.Bucket, null, query, headers);
+        await SendAsync(HttpMethod.Put, EncodeObjectKey(GetObjectKey(input.Dir, input.Name)), input.Region, input.Bucket, content: null, query, headers);
     }
 
     public async Task<CopyObjectOutput> CopyObjectAsync(CopyObjectInput input)
@@ -243,7 +243,7 @@ internal class AliyunOssService(IAliyunOssConfigProvider configProvider, IHttpCl
             }
         }
 
-        var res = await SendAsync(HttpMethod.Put, EncodeObjectKey(GetObjectKey(input.Dir, input.Name)), input.Region, input.Bucket, null, null, headers);
+        var res = await SendAsync(HttpMethod.Put, EncodeObjectKey(GetObjectKey(input.Dir, input.Name)), input.Region, input.Bucket, content: null, query: null, headers);
         return XmlUtil.Deserialize<CopyObjectOutput>(res) ?? throw new ArgumentException($"请求{ServiceName}返回数据反序列化失败，请联系管理员");
     }
 
